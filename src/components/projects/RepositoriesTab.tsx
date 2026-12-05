@@ -10,6 +10,7 @@ import type { Repository } from "../../types";
 import { Button } from "../ui/Button";
 import { Dialog } from "../ui/Dialog";
 import { Input } from "../ui/Input";
+import { ReportJobProgress } from "./ReportJobProgress";
 import { RepositoryItem } from "./RepositoryItem";
 import type { Workspace } from "./projectsSection";
 
@@ -193,20 +194,13 @@ export function RepositoriesTab({
             Выбрано {selected.size} из 20
           </span>
         </div>
-        {active && (
-          <p
-            role="status"
-            className="mt-4 rounded-xl bg-primary-soft p-4 text-sm"
-          >
-            Отчёт формируется.{" "}
-            <button
-              type="button"
-              className={linkButton}
-              onClick={() => onOpenTab("tasks")}
-            >
-              Посмотреть задачу
+        {report.latest_job && (
+          <div className="mt-4 space-y-3">
+            <ReportJobProgress status={report.latest_job.status} />
+            <button type="button" className={linkButton} onClick={() => onOpenTab("tasks")}>
+              Посмотреть задачу анализа
             </button>
-          </p>
+          </div>
         )}
         {repos.length ? (
           <>

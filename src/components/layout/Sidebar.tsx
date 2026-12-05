@@ -5,6 +5,7 @@ import {
   ExternalLink,
   FileText,
   LogOut,
+  ScanText,
   User,
   type LucideIcon,
 } from "lucide-react";
@@ -19,6 +20,7 @@ const NAV_ITEMS: { to: string; label: string; icon: LucideIcon }[] = [
   { to: ROUTES.resumes, label: "Резюме", icon: FileText },
   { to: ROUTES.projects, label: "Проекты", icon: ExternalLink },
   { to: ROUTES.responses, label: "Отклики", icon: Briefcase },
+  { to: ROUTES.adaptation, label: "Адаптация", icon: ScanText },
 ];
 
 export function Sidebar() {
@@ -26,12 +28,12 @@ export function Sidebar() {
   const name = profileName ?? user?.name ?? "Пользователь";
 
   return (
-    <aside className="flex w-64 shrink-0 flex-col border-r border-line bg-white px-8 py-9">
+    <aside className="flex shrink-0 flex-col border-b border-line bg-white px-4 py-4 sm:px-8 lg:w-64 lg:border-r lg:border-b-0 lg:py-9">
       <Logo to={ROUTES.profile} />
 
       <nav
         aria-label="Основная навигация"
-        className="mt-10 flex flex-col gap-3"
+        className="mt-4 flex flex-wrap gap-2 lg:mt-10 lg:flex-col lg:gap-3"
       >
         {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
           <NavLink
@@ -39,14 +41,14 @@ export function Sidebar() {
             to={to}
             className={({ isActive }) =>
               cn(
-                "flex items-center gap-3 rounded-xl px-4 py-3 text-base font-medium transition-colors -mx-4",
+                "flex items-center gap-2 rounded-xl px-2 py-2 text-sm font-medium transition-colors lg:-mx-4 lg:gap-3 lg:px-4 lg:py-3 lg:text-base",
                 isActive
                   ? "bg-primary-soft text-primary"
                   : "text-muted hover:bg-field hover:text-ink",
               )
             }
           >
-            <Icon aria-hidden className="size-6 shrink-0" strokeWidth={1.5} />
+            <Icon aria-hidden className="size-5 shrink-0 lg:size-6" strokeWidth={1.5} />
             {label}
           </NavLink>
         ))}
@@ -54,7 +56,7 @@ export function Sidebar() {
 
       <CoreModeNotice />
 
-      <div className="mt-auto border-t border-line pt-5">
+      <div className="mt-4 border-t border-line pt-3 lg:mt-auto lg:pt-5">
         <div className="flex items-center gap-3">
           <span
             aria-hidden

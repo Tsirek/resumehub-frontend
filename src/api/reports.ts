@@ -55,7 +55,7 @@ export const isActiveJob = (job: ReportJob | null | undefined) =>
 export const jobStatusText: Record<JobStatus, string> = {
   queued: "В очереди",
   preparing: "Проверяем репозитории",
-  waiting: "Ожидаем результат Core",
+  waiting: "Ожидаем результат анализа",
   completed: "Готово",
   failed: "Ошибка",
   timed_out: "Время ожидания истекло",
@@ -65,8 +65,8 @@ export const getLibrary = (signal?: AbortSignal) =>
   request<LibraryProject[]>("/github/library", { signal });
 export const getCurrentReport = (signal?: AbortSignal) =>
   request<CurrentReport>("/github/report", { signal });
-export const getReportJob = (id: string) =>
-  request<ReportJob>(`/github/report-jobs/${id}`);
+export const getReportJob = (id: string, signal?: AbortSignal) =>
+  request<ReportJob>(`/github/report-jobs/${id}`, { signal, cache: "no-store" });
 export const listReportJobs = (cursor?: string, signal?: AbortSignal) =>
   request<JobPage>(
     `/github/report-jobs?limit=20${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`,

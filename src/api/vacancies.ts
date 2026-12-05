@@ -33,7 +33,8 @@ export interface VacancyResumeSnapshot {
 
 export const getVacancies = (signal?: AbortSignal) =>
   request<Vacancy[]>("/vacancies", { signal });
-export const getVacancy = (id: string) => request<Vacancy>(`/vacancies/${id}`);
+export const getVacancy = (id: string, signal?: AbortSignal) =>
+  request<Vacancy>(`/vacancies/${id}`, { signal });
 export const createVacancy = (input: VacancyInput) =>
   request<Vacancy>("/vacancies", {
     method: "POST",

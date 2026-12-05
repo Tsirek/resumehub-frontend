@@ -3,12 +3,12 @@ import { errorMessage } from "../../api/client";
 import {
   getReportJob,
   isActiveJob,
-  jobStatusText,
   listReportJobs,
   type ReportJob,
 } from "../../api/reports";
 import type { ProjectsTab } from "../../router/paths";
 import { Button } from "../ui/Button";
+import { ReportJobProgress } from "./ReportJobProgress";
 
 interface TasksTabProps {
   onOpenTab: (tab: ProjectsTab) => void;
@@ -49,15 +49,15 @@ export function TasksTab({ onOpenTab }: TasksTabProps) {
     .join(",");
   useEffect(() => {
     if (!activeIds) return;
-    let cancelled = false;
+    const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout>;
     let delay = 4000;
     const tick = async () => {
       // BACKEND: GET /api/v1/github/report-jobs/{id}. Опрос каждые ~4 с, при ошибке интервал растёт до 30 с
       const results = await Promise.allSettled(
-        activeIds.split(",").map(getReportJob),
+        activeIds.split(",").map((id) => getReportJob(id, controller.signal)),
       );
-      if (cancelled) return;
+      if (controller.signal.aborted) return;
       const fresh = results.flatMap((result) =>
         result.status === "fulfilled" ? [result.value] : [],
       );
@@ -75,7 +75,7 @@ export function TasksTab({ onOpenTab }: TasksTabProps) {
     };
     timer = setTimeout(tick, delay);
     return () => {
-      cancelled = true;
+      controller.abort();
       clearTimeout(timer);
     };
   }, [activeIds]);
@@ -157,9 +157,7 @@ export function TasksTab({ onOpenTab }: TasksTabProps) {
                     Проектов: {job.repo_ids.length}
                   </p>
                 </div>
-                <span className="rounded-md bg-primary-soft px-3 py-1 text-sm text-primary">
-                  {jobStatusText[job.status]}
-                </span>
+
               </div>
               <div className="mt-4 flex flex-wrap gap-2">
                 {job.repo_ids.map((id) => {
@@ -177,11 +175,9 @@ export function TasksTab({ onOpenTab }: TasksTabProps) {
                   );
                 })}
               </div>
-              {isActiveJob(job) && (
-                <p className="mt-5 text-sm text-muted" role="status">
-                  Обработка идёт в фоне. Можно закрыть страницу.
-                </p>
-              )}
+              <div className="mt-5">
+                <ReportJobProgress status={job.status} />
+              </div>
               {job.error && (
                 <p role="alert" className="mt-4 text-sm text-red-600">
                   {job.error}

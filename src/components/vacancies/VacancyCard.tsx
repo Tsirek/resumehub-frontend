@@ -1,3 +1,6 @@
+import { Link } from "react-router";
+import { ROUTES } from "../../router/paths";
+import { buttonClasses } from "../ui/buttonStyles";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Select";
 import { VACANCY_STATUS_OPTIONS } from "../../lib/vacancyStatus";
@@ -66,6 +69,12 @@ export function VacancyCard({
           >
             Открыть / Изменить
           </Button>
+          <Link
+            to={`${ROUTES.adaptation}?${new URLSearchParams({ vacancy: vacancy.id })}`}
+            className={buttonClasses({ variant: "secondary", size: "sm" })}
+          >
+            Анализировать вакансию
+          </Link>
           {vacancy.resumeTitle && (
             <Button
               variant="secondary"

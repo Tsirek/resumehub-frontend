@@ -1,6 +1,7 @@
 import { FileText } from "lucide-react";
-import { isActiveJob, jobStatusText } from "../../api/reports";
+import { isActiveJob } from "../../api/reports";
 import type { ProjectsTab } from "../../router/paths";
+import { ReportJobProgress } from "./ReportJobProgress";
 import type { Workspace } from "./projectsSection";
 
 interface ReportTabProps {
@@ -22,11 +23,14 @@ export function ReportTab({
           Статус временно недоступен: {error}
         </p>
       )}
+      {report.latest_job && (
+        <div className="mb-5">
+          <ReportJobProgress status={report.latest_job.status} />
+        </div>
+      )}
       {active && (
-        <div role="status" className="mb-5 rounded-xl bg-primary-soft p-5">
-          <p className="font-medium">Новый отчёт формируется</p>
-          <p className="mt-1 text-sm">
-            {jobStatusText[report.latest_job!.status]}.{" "}
+        <div className="mb-5 text-sm">
+          <p>
             {report.report_text
               ? "Ниже доступен предыдущий отчёт."
               : "Результат появится после завершения."}{" "}
@@ -47,9 +51,6 @@ export function ReportTab({
             role="alert"
             className="mb-5 rounded-xl border border-line bg-white p-5"
           >
-            <p className="font-medium text-red-600">
-              Обновить отчёт не удалось
-            </p>
             <p className="mt-1 text-sm text-muted">
               {report.latest_job.error}{" "}
               {report.report_text ? "Предыдущий отчёт сохранён." : ""}

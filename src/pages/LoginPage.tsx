@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useLocation, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ArrowRight, Lock, Mail } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Checkbox } from "../components/ui/Checkbox";
@@ -12,10 +12,7 @@ import type { LoginPayload } from "../types";
 
 export default function LoginPage() {
   const { login } = useAuth();
-  const navigate = useNavigate();
-  const location = useLocation();
-  const from =
-    (location.state as { from?: string } | null)?.from ?? ROUTES.projects;
+  const { state } = useLocation();
 
   const [form, setForm] = useState<LoginPayload>({
     email: "",
@@ -31,7 +28,6 @@ export default function LoginPage() {
     setLoading(true);
     try {
       await login(form); // BACKEND: вызов через api/auth.ts
-      navigate(from, { replace: true });
     } catch (error) {
       setError(errorMessage(error));
     } finally {
@@ -96,7 +92,7 @@ export default function LoginPage() {
 
       <p className="mt-8 text-center text-sm text-muted">
         Нет аккаунта?{" "}
-        <Link to={ROUTES.register} className="text-primary hover:underline">
+        <Link to={ROUTES.register} state={state} className="text-primary hover:underline">
           Зарегистрироваться
         </Link>
       </p>

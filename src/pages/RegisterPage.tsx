@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useLocation } from "react-router";
 import { ArrowRight, Lock, Mail, User } from "lucide-react";
 import { Button } from "../components/ui/Button";
 import { Eyebrow } from "../components/ui/Eyebrow";
@@ -28,7 +28,7 @@ const validate = ({ name, email, password, confirm }: FormState): Errors => {
 
 export default function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
+  const { state } = useLocation();
 
   const [form, setForm] = useState<FormState>({
     name: "",
@@ -59,7 +59,6 @@ export default function RegisterPage() {
         email: form.email,
         password: form.password,
       });
-      navigate(ROUTES.projects, { replace: true });
     } catch (error) {
       setServerError(errorMessage(error));
     } finally {
@@ -138,7 +137,7 @@ export default function RegisterPage() {
 
       <p className="mt-6 text-center text-sm text-muted">
         Уже есть аккаунт?{" "}
-        <Link to={ROUTES.login} className="text-primary hover:underline">
+        <Link to={ROUTES.login} state={state} className="text-primary hover:underline">
           Войти
         </Link>
       </p>
