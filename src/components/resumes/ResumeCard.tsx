@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { Copy, Trash2 } from "lucide-react";
 import { cn } from "../../lib/utils";
-import { resumePath } from "../../router/paths";
+import { resumePath, ROUTES } from "../../router/paths";
 import type { Resume, ResumeStatus } from "../../types";
 import { Button } from "../ui/Button";
 import { buttonClasses } from "../ui/buttonStyles";
@@ -79,6 +79,12 @@ export function ResumeCard({
         >
           <Trash2 aria-hidden className="size-4" /> Удалить
         </Button>
+        <Link
+          to={`${ROUTES.adaptation}?${new URLSearchParams({ resume: resume.id })}`}
+          className={cn(buttonClasses({ variant: "secondary", size: "sm" }), "rounded-full!")}
+        >
+          Адаптировать под вакансию
+        </Link>
       </div>
     </li>
   );

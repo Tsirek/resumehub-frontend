@@ -36,6 +36,7 @@ export interface RegisterPayload {
 
 export interface AuthResponse {
   token: string;
+  refreshToken: string;
   user: User;
 }
 
@@ -107,7 +108,7 @@ export interface Vacancy {
   notes: string; // личные заметки по вакансии
 }
 
-export type VacancyInput = Omit<Vacancy, 'id'>;
+export type VacancyInput = Omit<Vacancy, 'id' | 'resumeTitle'>;
 
 export interface RequirementMatch {
   label: string;

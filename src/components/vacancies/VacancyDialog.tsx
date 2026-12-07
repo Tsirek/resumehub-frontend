@@ -1,5 +1,6 @@
-import { useEffect, useId, useMemo, useRef, useState, type FormEvent, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type FormEvent, type ReactNode } from 'react';
 import { X } from 'lucide-react';
+import { errorMessage } from '../../api/client';
 import { Button } from '../ui/Button';
 import { Select } from '../ui/Select';
 import { fieldClass } from '../ui/fieldStyles';
@@ -9,6 +10,7 @@ import type { Resume, Vacancy, VacancyInput, VacancyStatus } from '../../types';
 interface VacancyDialogProps {
   vacancy: Vacancy | null; // null → создание
   resumes: Resume[];
+  resumeError: string | null;
   onClose: () => void;
   onSubmit: (input: VacancyInput) => Promise<void>;
 }
@@ -55,11 +57,9 @@ function Field({ label, htmlFor, required, children }: FieldProps) {
   );
 }
 
-export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDialogProps) {
+export function VacancyDialog({ vacancy, resumes, resumeError, onClose, onSubmit }: VacancyDialogProps) {
   const ref = useRef<HTMLDialogElement>(null);
   const uid = useId();
-
-  const currentResume = useMemo(() => pickCurrentResume(resumes), [resumes]);
 
   const [company, setCompany] = useState(vacancy?.company ?? '');
   const [position, setPosition] = useState(vacancy?.position ?? '');
@@ -68,8 +68,8 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
   const [nextStepDate, setNextStepDate] = useState(vacancy?.nextStepDate ?? '');
   const [notes, setNotes] = useState(vacancy?.notes ?? '');
   const [status, setStatus] = useState<VacancyStatus>(vacancy?.status ?? 'saved');
-  const [attachSnapshot, setAttachSnapshot] = useState(
-    vacancy ? vacancy.resumeId !== null : currentResume !== null,
+  const [resumeId, setResumeId] = useState(
+    () => (vacancy ? vacancy.resumeId : pickCurrentResume(resumes)?.id) ?? '',
   );
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +79,10 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
     if (el && !el.open) el.showModal();
   }, []);
 
-  const canAttach = currentResume !== null || vacancy?.resumeId != null;
+  const resumeOptions = resumes.map(({ id, title }) => ({ value: id, label: title }));
+  if (vacancy?.resumeId && !resumeOptions.some(({ value }) => value === vacancy.resumeId)) {
+    resumeOptions.push({ value: vacancy.resumeId, label: vacancy.resumeTitle || 'Прикреплённое резюме' });
+  }
 
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault();
@@ -93,19 +96,6 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
       return;
     }
 
-    // Если снимок уже был прикреплён, оставляем его: он не должен подменяться текущим резюме
-    let resumeId: string | null = null;
-    let resumeTitle: string | null = null;
-    if (attachSnapshot) {
-      if (vacancy?.resumeId) {
-        resumeId = vacancy.resumeId;
-        resumeTitle = vacancy.resumeTitle;
-      } else if (currentResume) {
-        resumeId = currentResume.id;
-        resumeTitle = currentResume.title;
-      }
-    }
-
     setSaving(true);
     setError(null);
     try {
@@ -117,11 +107,10 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
         nextStepDate: nextStepDate || null,
         notes,
         status,
-        resumeId,
-        resumeTitle,
+        resumeId: resumeId || null,
       });
-    } catch {
-      setError('Не удалось сохранить вакансию. Попробуйте ещё раз.');
+    } catch (error) {
+      setError(errorMessage(error));
       setSaving(false);
     }
   };
@@ -155,6 +144,7 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
           <Field label="Компания" htmlFor={`${uid}-company`} required>
             <input
               id={`${uid}-company`}
+              maxLength={200}
               value={company}
               onChange={(e) => setCompany(e.target.value)}
               className={fieldClass}
@@ -164,6 +154,7 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
           <Field label="Должность" htmlFor={`${uid}-position`} required>
             <input
               id={`${uid}-position`}
+              maxLength={200}
               value={position}
               onChange={(e) => setPosition(e.target.value)}
               className={fieldClass}
@@ -176,6 +167,7 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
               type="url"
               inputMode="url"
               placeholder="https://"
+              maxLength={2048}
               value={url}
               onChange={(e) => setUrl(e.target.value)}
               className={fieldClass}
@@ -186,6 +178,7 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
             <textarea
               id={`${uid}-description`}
               rows={4}
+              maxLength={50000}
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={`${fieldClass} resize-y`}
@@ -196,6 +189,8 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
             <input
               id={`${uid}-date`}
               type="date"
+              min="1970-01-01"
+              max="2099-12-31"
               value={nextStepDate}
               onChange={(e) => setNextStepDate(e.target.value)}
               className={fieldClass}
@@ -206,6 +201,7 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
             <textarea
               id={`${uid}-notes`}
               rows={3}
+              maxLength={20000}
               value={notes}
               onChange={(e) => setNotes(e.target.value)}
               className={`${fieldClass} resize-y`}
@@ -215,25 +211,17 @@ export function VacancyDialog({ vacancy, resumes, onClose, onSubmit }: VacancyDi
           <Select label="Статус" value={status} options={VACANCY_STATUS_OPTIONS} onChange={setStatus} />
 
           <div>
-            <label
-              htmlFor={`${uid}-snapshot`}
-              className={`flex items-center gap-2 text-sm text-ink ${canAttach ? '' : 'opacity-50'}`}
-            >
-              <input
-                id={`${uid}-snapshot`}
-                type="checkbox"
-                checked={attachSnapshot && canAttach}
-                disabled={!canAttach}
-                onChange={(e) => setAttachSnapshot(e.target.checked)}
-                aria-describedby={`${uid}-snapshot-hint`}
-                className="size-4 accent-primary"
-              />
-              Прикрепить снимок текущего резюме
-            </label>
-            <p id={`${uid}-snapshot-hint`} className="mt-1 text-xs text-muted">
-              {canAttach
+            <Select
+              label="Снимок резюме"
+              value={resumeId}
+              options={[{ value: '', label: 'Без снимка' }, ...resumeOptions]}
+              onChange={setResumeId}
+              disabled={!resumeOptions.length}
+            />
+            <p className="mt-1 text-xs text-muted">
+              {resumeError || (resumeOptions.length
                 ? 'Снимок не изменится при дальнейшей правке резюме.'
-                : 'Чтобы прикрепить снимок, сначала создайте резюме.'}
+                : 'Чтобы прикрепить снимок, сначала создайте резюме.')}
             </p>
           </div>
 

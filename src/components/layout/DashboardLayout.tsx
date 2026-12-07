@@ -15,13 +15,13 @@ export function DashboardLayout() {
   const title = titleOverride ?? handleTitle;
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex min-h-screen flex-col lg:flex-row">
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex h-24 items-center border-b border-line bg-white px-8">
+        <header className="flex min-h-16 items-center border-b border-line bg-white px-4 sm:px-8 lg:min-h-24">
           <p className="text-xl font-medium text-ink">{title}</p>
         </header>
-        <main className="flex-1 bg-page px-10 py-10">
+        <main className="flex-1 bg-page px-4 py-6 sm:px-10 sm:py-10">
           <Outlet context={{ setTitle: setTitleOverride } satisfies DashboardOutletContext} />
         </main>
       </div>

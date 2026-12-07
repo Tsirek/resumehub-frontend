@@ -7,6 +7,7 @@ import { ROUTES } from '../../router/paths';
 import { Button } from '../ui/Button';
 import { Dialog } from '../ui/Dialog';
 import { Input } from '../ui/Input';
+import { ReportMarkdown } from '../ui/ReportMarkdown';
 import { Textarea } from '../ui/Textarea';
 
 type Props = { mode: 'about'; current: string; onApply: (text: string) => void; onClose: () => void }
@@ -83,7 +84,12 @@ function ProjectFields({projects, project, onApply, onClose}: Extract<Props,{mod
     <Input label="Технологии проекта" value={technologies} onChange={event => setTechnologies(event.target.value)}/>
     <Textarea label="Черновик личного вклада" rows={7} value={contribution} onChange={event => setContribution(event.target.value)}/>
     <LengthHint text={contribution}/>
-    <details><summary className="cursor-pointer text-sm">Посмотреть полный анализ</summary><p className="mt-3 whitespace-pre-wrap break-words text-sm">{project.report_text}</p></details>
+    {project.report_text && (
+      <details>
+        <summary className="cursor-pointer text-sm">Посмотреть полный анализ</summary>
+        <ReportMarkdown text={project.report_text} className="mt-3 text-sm" />
+      </details>
+    )}
     <div className="flex gap-3"><Button variant="secondary" onClick={onClose}>Отмена</Button><Button disabled={!name.trim() || !contribution.trim() || [name, technologies, contribution].some(text => text.length > 10000)} onClick={() => onApply({id: existing?.id ?? crypto.randomUUID(), repoId: project.repo_id, name, technologies, contribution})}>{existing ? 'Обновить проект в резюме' : 'Добавить проект в резюме'}</Button></div>
   </>;
 }

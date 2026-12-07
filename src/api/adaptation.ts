@@ -1,40 +1,39 @@
 import type { AdaptationResult } from '../types';
-import { mockDelay } from './client';
+import { ApiError, request } from './client';
+import { isBackgroundJob, requestJob, type BackgroundJob } from './jobs';
 
-// Заглушка: словарь технологий и «навыки пользователя». Потом удалить.
-const KNOWN_SKILLS = [
-  'Python', 'FastAPI', 'Django', 'Flask', 'PostgreSQL', 'SQL', 'Docker', 'Kubernetes',
-  'Redis', 'Kafka', 'RabbitMQ', 'Celery', 'Git', 'REST', 'TypeScript', 'React',
-];
-const MOCK_USER_SKILLS = new Set(['python', 'fastapi', 'postgresql', 'docker', 'sql', 'rest', 'git']);
-
-const inText = (text: string, skill: string) =>
-  new RegExp(`(^|[^a-z0-9])${skill}($|[^a-z0-9])`, 'i').test(text);
-
-// BACKEND: POST /adaptation/analyze { vacancyText }
-// Сервер сравнивает текст вакансии с проектами и опытом пользователя
-// и не должен придумывать данные, которых у пользователя нет.
-export async function analyzeVacancy(vacancyText: string): Promise<AdaptationResult> {
-  // return request<AdaptationResult>('/adaptation/analyze', {
-  //   method: 'POST',
-  //   body: JSON.stringify({ vacancyText }),
-  // });
-  await mockDelay(400);
-
-  const found = KNOWN_SKILLS.filter((s) => inText(vacancyText, s));
-  const matched = found.filter((s) => MOCK_USER_SKILLS.has(s.toLowerCase()));
-  const missing = found.filter((s) => !MOCK_USER_SKILLS.has(s.toLowerCase()));
-
-  return {
-    requirements: [
-      ...(matched.length ? [{ label: matched.join(', '), matched: true }] : []),
-      ...missing.map((label) => ({ label, matched: false })),
-    ],
-    advice: matched.length
-      ? {
-          projectName: 'Roomly',
-          text: 'Покажите проект с REST API и PostgreSQL первым. Уточните, какие задачи реализовали лично.',
-        }
-      : null,
-  };
+interface AdaptationJob extends BackgroundJob {
+  id: string;
+  result?: AdaptationResult | null;
 }
+
+type AdaptationResponse = AdaptationResult | AdaptationJob;
+
+const analyzePath = import.meta.env.VITE_VACANCY_ANALYSIS_PATH || '/adaptation/analyze';
+
+export const vacancyAnalysisPath = (id: string) =>
+  (import.meta.env.VITE_VACANCY_ANALYSIS_STATUS_PATH || '/adaptation/analyze/{id}')
+    .replace('{id}', encodeURIComponent(id));
+
+export async function analyzeVacancy(vacancyText: string, resumeId: string, vacancyId?: string) {
+  const response = await request<AdaptationResponse>(analyzePath, {
+    method: 'POST',
+    body: JSON.stringify({ vacancyText, resumeId, vacancyId }),
+  });
+  if (response && typeof response === 'object' && 'requirements' in response && Array.isArray(response.requirements)) return response;
+  if (isBackgroundJob(response) && 'id' in response && typeof response.id === 'string' && response.id) return response;
+  throw new ApiError(502, 'API вернул некорректный результат анализа вакансии.');
+}
+
+export async function getVacancyAnalysis(path: string, signal: AbortSignal) {
+  const job = await requestJob<AdaptationJob>(path, { signal, cache: 'no-store' });
+  if (typeof job.id !== 'string' || !job.id) {
+    throw new ApiError(502, 'API не вернул ID задачи анализа.');
+  }
+  if (job.result && !Array.isArray(job.result.requirements)) {
+    throw new ApiError(502, 'API вернул некорректный результат анализа вакансии.');
+  }
+  return job;
+}
+
+export type { AdaptationJob };

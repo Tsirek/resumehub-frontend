@@ -1,3 +1,7 @@
+import { ChevronRight } from "lucide-react";
+import { Link } from "react-router";
+import { ROUTES } from "../../router/paths";
+import { buttonClasses } from "../ui/buttonStyles";
 import { Button } from "../ui/Button";
 import { Select } from "../ui/Select";
 import { VACANCY_STATUS_OPTIONS } from "../../lib/vacancyStatus";
@@ -8,6 +12,7 @@ interface VacancyCardProps {
   busy: boolean;
   onStatusChange: (status: VacancyStatus) => void;
   onEdit: () => void;
+  onJournal: () => void;
   onSnapshot: () => void;
   onDelete: () => void;
 }
@@ -17,6 +22,7 @@ export function VacancyCard({
   busy,
   onStatusChange,
   onEdit,
+  onJournal,
   onSnapshot,
   onDelete,
 }: VacancyCardProps) {
@@ -26,12 +32,20 @@ export function VacancyCard({
       aria-busy={busy}
     >
       <div className="min-w-0 flex-1">
-        <h3 className="break-words text-lg font-semibold text-ink">
-          {vacancy.company}
+        <h3>
+          <button
+            type="button"
+            onClick={onJournal}
+            disabled={busy}
+            className="-ml-2 flex w-full cursor-pointer items-center justify-between gap-3 rounded-xl px-2 py-1 text-left transition hover:bg-field focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-wait"
+          >
+            <span className="min-w-0">
+              <span className="block break-words text-lg font-semibold text-ink">{vacancy.company}</span>
+              <span className="mt-1 block break-words text-sm font-medium text-muted">{vacancy.position}</span>
+            </span>
+            <ChevronRight className="size-5 shrink-0 text-primary" aria-hidden />
+          </button>
         </h3>
-        <p className="mt-2 break-words text-sm font-medium">
-          {vacancy.position}
-        </p>
         {vacancy.url && (
           <a
             href={vacancy.url}
@@ -42,11 +56,16 @@ export function VacancyCard({
             Открыть вакансию ↗
           </a>
         )}
-        <p className="mt-2 text-xs text-muted">
+        <button
+          type="button"
+          onClick={onJournal}
+          disabled={busy}
+          className="mt-2 block cursor-pointer rounded text-left text-xs text-primary hover:underline focus-visible:outline-2 focus-visible:outline-primary disabled:cursor-wait"
+        >
           {vacancy.nextStepDate
             ? `Следующий шаг: ${new Date(`${vacancy.nextStepDate}T00:00:00`).toLocaleDateString("ru-RU")}`
-            : "Дата следующего шага не задана"}
-        </p>
+            : "Назначить дату следующего шага"}
+        </button>
         {vacancy.resumeTitle && (
           <p className="mt-2 text-xs text-muted">
             Снимок резюме: {vacancy.resumeTitle}
@@ -64,8 +83,14 @@ export function VacancyCard({
             disabled={busy}
             onClick={onEdit}
           >
-            Открыть / Изменить
+            Изменить
           </Button>
+          <Link
+            to={`${ROUTES.adaptation}?${new URLSearchParams({ vacancy: vacancy.id })}`}
+            className={buttonClasses({ variant: "secondary", size: "sm" })}
+          >
+            Анализировать вакансию
+          </Link>
           {vacancy.resumeTitle && (
             <Button
               variant="secondary"

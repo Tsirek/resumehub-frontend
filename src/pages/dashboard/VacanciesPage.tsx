@@ -10,6 +10,7 @@ import {
 import { Button } from "../../components/ui/Button";
 import { Select } from "../../components/ui/Select";
 import { VacancyCard } from "../../components/vacancies/VacancyCard";
+import { VacancyJournalDialog } from "../../components/vacancies/VacancyJournalDialog";
 import { VacancyDialog } from "../../components/vacancies/VacancyDialog";
 import { ResumeSnapshotDialog } from "../../components/vacancies/ResumeSnapshotDialog";
 import { VACANCY_STATUS_OPTIONS } from "../../lib/vacancyStatus";
@@ -31,6 +32,7 @@ export function VacanciesPage() {
   const [error, setError] = useState<string | null>(null);
   const [resumeError, setResumeError] = useState<string | null>(null);
   const [dialog, setDialog] = useState<DialogState>(null);
+  const [journalId, setJournalId] = useState<string | null>(null);
   const [snapshotId, setSnapshotId] = useState<string | null>(null);
   const [pending, setPending] = useState<Set<string>>(new Set());
   const [reloadKey, setReloadKey] = useState(0);
@@ -58,6 +60,7 @@ export function VacanciesPage() {
     return () => controller.abort();
   }, [reloadKey]);
 
+  const journal = vacancies.find((vacancy) => vacancy.id === journalId);
   const visible = useMemo(
     () =>
       filter === "all"
@@ -79,10 +82,8 @@ export function VacanciesPage() {
     try {
       const saved = await updateVacancy(id, { status });
       setVacancies((previous) =>
-        previous.map((v) => (v.id === id ? saved : v)),
+        previous.map((v) => (v.id === id ? { ...v, status: saved.status } : v)),
       );
-    } catch (error) {
-      setError(errorMessage(error));
     } finally {
       markPending(id, false);
     }
@@ -190,9 +191,12 @@ export function VacanciesPage() {
                 vacancy={vacancy}
                 busy={pending.has(vacancy.id)}
                 onStatusChange={(status) =>
-                  void changeStatus(vacancy.id, status)
+                  void changeStatus(vacancy.id, status).catch((error: unknown) =>
+                    setError(errorMessage(error)),
+                  )
                 }
                 onEdit={() => setDialog({ vacancy })}
+                onJournal={() => setJournalId(vacancy.id)}
                 onSnapshot={() => setSnapshotId(vacancy.id)}
                 onDelete={() => void remove(vacancy)}
               />
@@ -207,6 +211,29 @@ export function VacanciesPage() {
           resumeError={resumeError}
           onClose={() => setDialog(null)}
           onSubmit={submit}
+        />
+      )}
+      {journal && (
+        <VacancyJournalDialog
+          key={journal.id}
+          vacancy={journal}
+          statusBusy={pending.has(journal.id)}
+          onStatusChange={(status) => changeStatus(journal.id, status)}
+          onClose={() => setJournalId(null)}
+          onNextStepDateSaved={(nextStepDate) =>
+            setVacancies((previous) =>
+              previous.map((vacancy) =>
+                vacancy.id === journal.id ? { ...vacancy, nextStepDate } : vacancy,
+              ),
+            )
+          }
+          onNotesSaved={(notes) =>
+            setVacancies((previous) =>
+              previous.map((vacancy) =>
+                vacancy.id === journal.id ? { ...vacancy, notes } : vacancy,
+              ),
+            )
+          }
         />
       )}
       {snapshotId && (

@@ -1,6 +1,8 @@
 import { FileText } from "lucide-react";
-import { isActiveJob, jobStatusText } from "../../api/reports";
+import { isActiveJob } from "../../api/reports";
 import type { ProjectsTab } from "../../router/paths";
+import { ReportMarkdown } from "../ui/ReportMarkdown";
+import { ReportJobProgress } from "./ReportJobProgress";
 import type { Workspace } from "./projectsSection";
 
 interface ReportTabProps {
@@ -22,11 +24,14 @@ export function ReportTab({
           Статус временно недоступен: {error}
         </p>
       )}
+      {report.latest_job && (
+        <div className="mb-5">
+          <ReportJobProgress job={report.latest_job} />
+        </div>
+      )}
       {active && (
-        <div role="status" className="mb-5 rounded-xl bg-primary-soft p-5">
-          <p className="font-medium">Новый отчёт формируется</p>
-          <p className="mt-1 text-sm">
-            {jobStatusText[report.latest_job!.status]}.{" "}
+        <div className="mb-5 text-sm">
+          <p>
             {report.report_text
               ? "Ниже доступен предыдущий отчёт."
               : "Результат появится после завершения."}{" "}
@@ -47,9 +52,6 @@ export function ReportTab({
             role="alert"
             className="mb-5 rounded-xl border border-line bg-white p-5"
           >
-            <p className="font-medium text-red-600">
-              Обновить отчёт не удалось
-            </p>
             <p className="mt-1 text-sm text-muted">
               {report.latest_job.error}{" "}
               {report.report_text ? "Предыдущий отчёт сохранён." : ""}
@@ -65,13 +67,9 @@ export function ReportTab({
             </span>
           </div>
           {report.summary_ru && (
-            <p className="mt-5 whitespace-pre-wrap text-lg font-medium">
-              {report.summary_ru}
-            </p>
+            <ReportMarkdown text={report.summary_ru} className="mt-5 text-lg font-medium" />
           )}
-          <div className="mt-6 whitespace-pre-wrap break-words text-sm leading-relaxed">
-            {report.report_text}
-          </div>
+          <ReportMarkdown text={report.report_text} className="mt-6 text-sm" />
           <div className="mt-7 border-t border-line pt-5">
             <p className="text-xs text-muted">Проекты в сохранённом отчёте</p>
             <div className="mt-3 flex flex-wrap gap-2">

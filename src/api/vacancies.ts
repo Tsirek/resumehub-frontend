@@ -33,7 +33,8 @@ export interface VacancyResumeSnapshot {
 
 export const getVacancies = (signal?: AbortSignal) =>
   request<Vacancy[]>("/vacancies", { signal });
-export const getVacancy = (id: string) => request<Vacancy>(`/vacancies/${id}`);
+export const getVacancy = (id: string, signal?: AbortSignal) =>
+  request<Vacancy>(`/vacancies/${id}`, { signal });
 export const createVacancy = (input: VacancyInput) =>
   request<Vacancy>("/vacancies", {
     method: "POST",
@@ -53,3 +54,24 @@ export const getVacancySnapshot = (id: string, signal?: AbortSignal) =>
   request<VacancyResumeSnapshot>(`/vacancies/${id}/resume-snapshot`, {
     signal,
   });
+
+export interface VacancyTask {
+  id: string;
+  text: string;
+  completed: boolean;
+}
+
+export const getVacancyTasks = (vacancyId: string, signal?: AbortSignal) =>
+  request<VacancyTask[]>(`/vacancies/${vacancyId}/tasks`, { signal });
+export const addVacancyTask = (vacancyId: string, text: string) =>
+  request<VacancyTask>(`/vacancies/${vacancyId}/tasks`, {
+    method: "POST",
+    body: JSON.stringify({ text }),
+  });
+export const setVacancyTaskCompleted = (vacancyId: string, taskId: string, completed: boolean) =>
+  request<VacancyTask>(`/vacancies/${vacancyId}/tasks/${taskId}`, {
+    method: "PATCH",
+    body: JSON.stringify({ completed }),
+  });
+export const deleteVacancyTask = (vacancyId: string, taskId: string) =>
+  request<void>(`/vacancies/${vacancyId}/tasks/${taskId}`, { method: "DELETE" });
